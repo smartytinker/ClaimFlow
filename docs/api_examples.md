@@ -268,7 +268,7 @@ tie-breaker.
 curl -s -X POST "$API/api/v1/claims/11/assign" \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"reviewer_id": 1, "reason": "Auto-route by specialization"}'
+  -d '{"reviewer_id": 1, "reason": "Assign to Riley for review"}'
 ```
 
 ### Reviewer moves the claim to review and approves it

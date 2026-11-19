@@ -378,6 +378,7 @@ Ensure PostgreSQL is running (the compose `db` service is enough).
 ```bash
 pytest
 pytest -m "not integration"   # fast unit tests, no database
+ruff check app tests scripts  # lint
 ```
 
 - 117 tests: state machine, password/JWT security, configuration, duplicate
@@ -451,6 +452,11 @@ claim queue and audit timelines; details are in the database design document.
 - Audit logs are exposed only as a read-only admin list; no export pipeline.
 - Repository tests use `create_all` for the test schema rather than replaying
   Alembic per session (migrations are verified separately).
+- Admin accounts are bootstrapped by the seed script; the API exposes reviewer
+  creation and user activation, but not a generic "create admin" endpoint.
+- An admin-created customer without a portal login must be linked by an
+  administrator outside the current API surface; public registration refuses
+  an email already used by an unlinked customer to avoid account takeover.
 
 ## Future improvements
 
