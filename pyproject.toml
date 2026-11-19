@@ -5,3 +5,16 @@ addopts = "-q"
 markers = [
     "integration: requires a running PostgreSQL instance",
 ]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "RUF"]
+# FastAPI's Depends/Query/Path defaults are the intended dependency pattern.
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+# Environment variables must be set before application imports in tests.
+"tests/conftest.py" = ["E402"]

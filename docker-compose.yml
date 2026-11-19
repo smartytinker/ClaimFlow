@@ -31,6 +31,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-claimflow}
       POSTGRES_DB: ${POSTGRES_DB:-claimflow}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-dev-only-change-me-please-use-32-bytes-minimum}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
     ports:
       - "${API_HOST_PORT:-8000}:8000"
     command: >

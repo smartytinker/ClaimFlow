@@ -37,7 +37,9 @@ def health() -> HealthResponse:
     "/health/ready",
     response_model=ReadinessResponse,
     summary="Readiness check (includes database connectivity)",
-    responses={503: {"model": ReadinessResponse, "description": "Dependency unavailable"}},
+    responses={
+        503: {"model": ReadinessResponse, "description": "Dependency unavailable"}
+    },
 )
 def readiness(response: Response, db: Session = Depends(get_db)) -> ReadinessResponse:
     try:

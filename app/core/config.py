@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # individual POSTGRES_* values, which is useful for managed databases.
     database_url: str | None = None
 
+    jwt_secret_key: str = "dev-only-change-me-please-use-32-bytes-minimum"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = Field(default=60, gt=0, le=10080)
+
     @property
     def sqlalchemy_database_url(self) -> str:
         """Build a SQLAlchemy URL, escaping credentials safely."""

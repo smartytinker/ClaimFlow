@@ -1,11 +1,12 @@
 """FastAPI application factory and process entry point."""
 
 import logging
-from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app import __version__
@@ -14,6 +15,7 @@ from app.api.routes import health
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.logging import configure_logging
+from app.core.middleware import RequestContextMiddleware, request_id_context
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +23,7 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
-    configure_logging(settings.log_level)
+    configure_logging(settings.log_level, json_logs=settings.is_production)
     logger.info(
         "Starting %s v%s (environment=%s)",
         settings.app_name,
@@ -34,11 +36,44 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 async def _handle_app_error(request: Request, exc: AppError) -> JSONResponse:
     content: dict[str, object] = {
-        "error": {"code": exc.code, "message": exc.message}
+        "error": {
+            "code": exc.code,
+            "message": exc.message,
+            "request_id": request_id_context.get(),
+        }
     }
     if exc.details is not None:
         content["error"]["details"] = exc.details  # type: ignore[index]
-    return JSONResponse(status_code=exc.status_code, content=jsonable_encoder(content))
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=jsonable_encoder(content),
+        headers=exc.headers,
+    )
+
+
+async def _handle_validation_error(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    # Deliberately omit the raw input echo: it can contain passwords.
+    details = [
+        {
+            "field": ".".join(str(part) for part in error["loc"]),
+            "message": error["msg"],
+            "type": error["type"],
+        }
+        for error in exc.errors()
+    ]
+    return JSONResponse(
+        status_code=422,
+        content={
+            "error": {
+                "code": "request_validation_error",
+                "message": "Request validation failed.",
+                "details": details,
+                "request_id": request_id_context.get(),
+            }
+        },
+    )
 
 
 async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
@@ -56,6 +91,7 @@ async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResp
             "error": {
                 "code": "internal_error",
                 "message": "An unexpected error occurred.",
+                "request_id": request_id_context.get(),
             }
         },
     )
@@ -63,6 +99,14 @@ async def _handle_unexpected_error(request: Request, exc: Exception) -> JSONResp
 
 def create_app() -> FastAPI:
     settings = get_settings()
+
+    if (
+        settings.is_production
+        and settings.jwt_secret_key == "dev-only-change-me-please-use-32-bytes-minimum"
+    ):
+        raise RuntimeError(
+            "JWT_SECRET_KEY must be configured with a strong secret in production."
+        )
 
     application = FastAPI(
         title=settings.app_name,
@@ -79,7 +123,12 @@ def create_app() -> FastAPI:
     )
 
     application.add_exception_handler(AppError, _handle_app_error)  # type: ignore[arg-type]
+    application.add_exception_handler(
+        RequestValidationError,
+        _handle_validation_error,  # type: ignore[arg-type]
+    )
     application.add_exception_handler(Exception, _handle_unexpected_error)
+    application.add_middleware(RequestContextMiddleware)
 
     application.include_router(health.router)
     application.include_router(api_router, prefix=settings.api_v1_prefix)

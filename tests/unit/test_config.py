@@ -1,4 +1,5 @@
 """Tests for application configuration."""
+
 import pytest
 from pydantic import ValidationError
 
