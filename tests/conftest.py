@@ -1,0 +1,13 @@
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+@pytest.fixture(scope="session")
+def client() -> Iterator[TestClient]:
+    """Test client that runs the application lifespan."""
+    with TestClient(app) as test_client:
+        yield test_client
