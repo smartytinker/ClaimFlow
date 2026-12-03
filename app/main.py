@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.api.router import api_router
-from app.api.routes import health
+from app.api.routes import demo, health
 from app.core.config import get_settings
 from app.core.exceptions import AppError
 from app.core.logging import configure_logging
@@ -131,6 +131,7 @@ def create_app() -> FastAPI:
     application.add_middleware(RequestContextMiddleware)
 
     application.include_router(health.router)
+    application.include_router(demo.router)
     application.include_router(api_router, prefix=settings.api_v1_prefix)
 
     @application.get("/", include_in_schema=False)

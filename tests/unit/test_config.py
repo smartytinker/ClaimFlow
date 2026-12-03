@@ -38,3 +38,25 @@ def test_explicit_database_url_takes_precedence() -> None:
 def test_invalid_port_is_rejected() -> None:
     with pytest.raises(ValidationError):
         build_settings(postgres_port=70000)
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "postgres://u:p@host.neon.tech/db?sslmode=require",
+        "postgresql://u:p@host.neon.tech/db?sslmode=require",
+    ],
+)
+def test_managed_provider_urls_use_psycopg_driver(raw: str) -> None:
+    settings = build_settings(database_url=raw)
+
+    assert (
+        settings.sqlalchemy_database_url
+        == "postgresql+psycopg://u:p@host.neon.tech/db?sslmode=require"
+    )
+
+
+def test_empty_database_url_falls_back_to_parts() -> None:
+    settings = build_settings(database_url="")
+
+    assert settings.sqlalchemy_database_url.endswith("@db:5432/claimflow")

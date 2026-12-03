@@ -15,3 +15,8 @@ htmlcov/
 .idea/
 .vscode/
 *.log
+
+# Vercel / web console
+.vercel/
+web/node_modules/
+web/dist/

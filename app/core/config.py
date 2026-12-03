@@ -9,7 +9,7 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import quote
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["local", "test", "staging", "production"]
@@ -38,6 +38,28 @@ class Settings(BaseSettings):
     # Optional full SQLAlchemy URL. When set it takes precedence over the
     # individual POSTGRES_* values, which is useful for managed databases.
     database_url: str | None = None
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_driver(cls, value: str | None) -> str | None:
+        """Accept the ``postgres://`` / ``postgresql://`` URLs that managed
+        providers (Neon, Vercel Postgres, Heroku) hand out, and point them at
+        the psycopg 3 driver this project installs."""
+        if not value:
+            return None
+        for prefix in ("postgres://", "postgresql://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix) :]
+        return value
+
+    # Serverless platforms (Vercel sets VERCEL=1) freeze idle instances, so
+    # pooled connections would go stale; use one connection per request.
+    serverless: bool = Field(default=False, validation_alias="VERCEL")
+
+    # When set, POST /internal/demo/reset with this bearer token wipes the
+    # database and re-seeds synthetic demo data (used by the hosted demo's
+    # scheduled reset). Unset in normal deployments: the route returns 404.
+    demo_reset_token: str | None = Field(default=None, validation_alias="CRON_SECRET")
 
     jwt_secret_key: str = "dev-only-change-me-please-use-32-bytes-minimum"
     jwt_algorithm: str = "HS256"

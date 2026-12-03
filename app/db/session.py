@@ -9,17 +9,26 @@ from collections.abc import Iterator
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
 settings = get_settings()
 
-engine = create_engine(
-    settings.sqlalchemy_database_url,
-    pool_pre_ping=True,
-    pool_size=5,
-    max_overflow=10,
-    echo=settings.debug,
+engine = (
+    create_engine(
+        settings.sqlalchemy_database_url,
+        poolclass=NullPool,
+        echo=settings.debug,
+    )
+    if settings.serverless
+    else create_engine(
+        settings.sqlalchemy_database_url,
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=10,
+        echo=settings.debug,
+    )
 )
 
 SessionLocal = sessionmaker(

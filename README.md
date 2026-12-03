@@ -312,6 +312,34 @@ The seed creates 3 customers, 6 policies and 10 claims across every status,
 including one flagged duplicate pair. It is idempotent and refuses to run when
 users already exist.
 
+## Web console
+
+`web/` is a React + TypeScript + Tailwind console for the API: one-click demo
+sign-in per role, a dashboard built on the reporting endpoints, filterable and
+paginated claim lists, claim detail with the status timeline, duplicate check,
+reviewer assignment and only the workflow transitions the state machine allows,
+a claim submission form with coverage-window hints, and the admin audit trail.
+
+```bash
+uvicorn app.main:app --reload          # API on :8000
+cd web && npm install && npm run dev   # console on :5173, proxies /api to :8000
+```
+
+## Hosted demo (Vercel + Neon)
+
+The repository deploys to Vercel as one project: `web/` is built as static
+files and the API runs as a Python function (`api/index.py`) behind `/api/*`,
+`/health`, `/docs` and `/redoc`. PostgreSQL is a Neon database attached through
+the Vercel integration, which sets `DATABASE_URL`; `postgres://` URLs are
+converted to the psycopg driver automatically, and serverless instances use one
+connection per request (`NullPool`).
+
+On a cold start the function applies Alembic migrations and seeds the demo data
+when the database is empty, under a PostgreSQL advisory lock. A daily Vercel Cron
+job calls `/internal/demo/reset` (authorised with `CRON_SECRET`) to restore the
+synthetic dataset. Required environment variables: `DATABASE_URL`,
+`JWT_SECRET_KEY`, `ENVIRONMENT=production`, `CRON_SECRET`.
+
 ## Running with Docker Compose
 
 ```bash
